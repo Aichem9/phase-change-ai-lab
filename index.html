@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>상태 변화와 열에너지 × AI 예측 실습실</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Pretendard', 'Noto Sans KR', sans-serif; background: #f1f5f9; color: #0f172a; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .tab { transition: all .2s; }
+    .tab.on { background: linear-gradient(135deg, #7c2d12 0%, #1e3a8a 100%); color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(30,58,138,.25); }
+    .tab .ok { display: none; }
+    .tab.done .ok { display: inline-flex; }
+    canvas { display: block; width: 100%; }
+    .ds-btn.on { outline: 3px solid #1e293b; outline-offset: 1px; }
+    input[type=range] { accent-color: #7c3aed; }
+    .card { background: #fff; border-radius: 1rem; border: 1px solid #e2e8f0; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <header class="bg-gradient-to-r from-orange-950 via-slate-900 to-blue-950 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-4" id="head-box">
+      <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+        <span class="px-2 py-0.5 rounded bg-white/15 border border-white/20">공주대 연구 프로토타입</span>
+        <span class="px-2 py-0.5 rounded bg-amber-400/20 border border-amber-300/40 text-amber-100">모듈형 AI-과학탐구 · 중학교 1학년</span>
+        <span class="px-2 py-0.5 rounded bg-sky-400/20 border border-sky-300/40 text-sky-100 mono">[9과04-04]</span>
+      </div>
+      <h1 class="text-xl md:text-2xl font-bold mt-1.5">상태 변화와 열에너지 × AI 예측 실습실</h1>
+      <p class="text-xs text-slate-300 mt-0.5">물과 에탄올을 가열(열 흡수)하고 냉동실에서 식힌(열 방출) 데이터로 AI를 학습시켜 보고, AI가 어디서 왜 틀리는지 입자모형으로 설명한다.</p>
+    </div>
+  </header>
+
+  <nav class="max-w-7xl mx-auto px-4 pt-4">
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-2" id="tabs">
+      <button data-tab="0" class="tab on px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-left"><div class="text-[11px] opacity-80">들어가기</div><div class="text-sm font-bold">실험과 학습 목표</div></button>
+      <button data-tab="1" class="tab px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-left"><div class="text-[11px] opacity-80 flex items-center gap-1">탐구 1 <span class="ok px-1.5 rounded bg-emerald-400 text-emerald-950 text-[10px]">완료</span></div><div class="text-sm font-bold">꺾이는 지점 찾기</div></button>
+      <button data-tab="2" class="tab px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-left"><div class="text-[11px] opacity-80 flex items-center gap-1">탐구 2 <span class="ok px-1.5 rounded bg-emerald-400 text-emerald-950 text-[10px]">완료</span></div><div class="text-sm font-bold">배운 것만 아는 AI</div></button>
+      <button data-tab="3" class="tab px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-left"><div class="text-[11px] opacity-80 flex items-center gap-1">탐구 3 <span class="ok px-1.5 rounded bg-emerald-400 text-emerald-950 text-[10px]">완료</span></div><div class="text-sm font-bold">AI 예측 vs 입자모형</div></button>
+      <button data-tab="4" class="tab px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-left"><div class="text-[11px] opacity-80 flex items-center gap-1">정리 <span class="ok px-1.5 rounded bg-emerald-400 text-emerald-950 text-[10px]">완료</span></div><div class="text-sm font-bold">탐구 질문 · AI 피드백</div></button>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
+
+    <!-- ===================== 0. 들어가기 ===================== -->
+    <section data-sec="0" class="space-y-5">
+      <div class="grid lg:grid-cols-3 gap-5">
+        <div class="card p-5 lg:col-span-2 space-y-3">
+          <h2 class="text-lg font-bold">오늘의 실험</h2>
+          <div class="grid sm:grid-cols-2 gap-3 text-sm leading-relaxed">
+            <div class="rounded-xl bg-orange-50 border border-orange-200 p-3">
+              <div class="font-bold text-orange-800">🔥 가열 실험 (열 흡수)</div>
+              <p class="text-slate-700 mt-1">시험관에 담은 물과 에탄올을 가열하며 30초마다 온도 센서로 온도를 잰다. 에탄올은 불이 붙기 쉬워 물중탕으로 가열한다.</p>
+            </div>
+            <div class="rounded-xl bg-blue-50 border border-blue-200 p-3">
+              <div class="font-bold text-blue-800">❄️ 냉동실 실험 (열 방출)</div>
+              <p class="text-slate-700 mt-1">20 ℃의 물과 에탄올을 시험관에 담아 냉동실(약 -18 ℃)에 넣고, 30초마다 온도를 잰다.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="intro-charts"></div>
+          <p class="text-[11px] text-slate-500">이 실습실의 측정값은 학교 실험 조건(시험관 약 10 mL)을 본떠 만든 모의 센서 데이터이다. 실제 실험 데이터로 바꿔 쓸 수 있다.</p>
+        </div>
+        <div class="card p-5 space-y-3">
+          <h2 class="text-lg font-bold">학습 목표</h2>
+          <ol class="text-sm space-y-2 list-decimal pl-5 leading-relaxed">
+            <li>상태 변화가 일어나는 동안 온도가 일정한 구간을 데이터에서 찾고, 입자모형으로 설명한다.</li>
+            <li>AI는 학습한 데이터만큼만 안다는 것을 체험하고, 물질마다 상태 변화 온도가 달라 그 물질의 데이터로 다시 학습해야 함을 설명한다.</li>
+            <li>AI의 직선 예측이 빗나가는 구간에서 열에너지가 입자 운동이 아니라 입자 배열(인력)을 바꾸는 데 쓰였음을 설명한다.</li>
+          </ol>
+          <h3 class="text-sm font-bold pt-2">탐구 흐름</h3>
+          <div class="text-xs space-y-1.5">
+            <div class="flex gap-2"><span class="px-1.5 rounded bg-slate-800 text-white font-bold">1</span><span>꺾이는 지점 찾기 — 변화점 탐지·구간별 회귀</span></div>
+            <div class="flex gap-2"><span class="px-1.5 rounded bg-slate-800 text-white font-bold">2</span><span>배운 것만 아는 AI — 학습 데이터가 바뀌면(도메인 전이)</span></div>
+            <div class="flex gap-2"><span class="px-1.5 rounded bg-slate-800 text-white font-bold">3</span><span>AI 예측 vs 입자모형 — 외삽이 빗나가는 까닭</span></div>
+            <div class="flex gap-2"><span class="px-1.5 rounded bg-slate-800 text-white font-bold">4</span><span>탐구 질문에 답하고 AI 피드백 받기</span></div>
+          </div>
+          <button data-goto="1" class="w-full mt-2 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold">탐구 1 시작하기 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 1. 꺾이는 지점 찾기 ===================== -->
+    <section data-sec="1" class="hidden space-y-4">
+      <div class="card p-5 space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-lg font-bold">탐구 1. 온도 그래프가 꺾이는 지점 찾기</h2>
+          <p class="text-xs text-slate-500 mt-0.5">① 처음 3분 데이터만 보고 13분 뒤 온도를 예측한다 → ② 전체 측정값과 비교한다 → ③ AI 변화점 탐지로 구간을 나누고, 각 구간을 입자모형과 연결한다.</p>
+        </div>
+        <div class="flex flex-wrap gap-2" id="s1-ds"></div>
+        <div class="grid lg:grid-cols-5 gap-5">
+          <div class="lg:col-span-3 space-y-2">
+            <canvas id="s1-chart" height="340"></canvas>
+            <div class="flex flex-wrap gap-3 text-[11px] text-slate-600" id="s1-legend"></div>
+          </div>
+          <div class="lg:col-span-2 space-y-3">
+            <div class="rounded-xl border-2 border-violet-200 bg-violet-50 p-4 space-y-2">
+              <div class="text-sm font-bold text-violet-900">① 내 예측: 13분일 때 온도는?</div>
+              <p class="text-xs text-slate-600">처음 3분 동안의 기울기를 보고 예측해 본다.</p>
+              <div class="flex items-center gap-2">
+                <input type="range" id="s1-pred" class="flex-1">
+                <span id="s1-pred-v" class="mono text-lg font-bold text-violet-800 w-24 text-right"></span>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <span class="font-bold text-slate-600">그때 물질의 상태</span>
+                <select id="s1-state" class="px-2 py-1 rounded-lg border border-slate-300 bg-white">
+                  <option value="">고르기</option><option>고체</option><option>액체</option><option>기체</option><option>상태 변화 중</option>
+                </select>
+              </div>
+              <button id="s1-commit" class="w-full py-2 rounded-xl bg-violet-600 text-white text-sm font-bold disabled:opacity-40">예측 확정하기</button>
+            </div>
+            <div id="s1-cmp" class="hidden rounded-xl border border-slate-200 p-4 space-y-2 text-sm">
+              <div class="font-bold">② 예측과 실제 비교</div>
+              <div id="s1-cmp-body" class="space-y-1"></div>
+              <button id="s1-reveal" class="w-full py-2 rounded-xl bg-slate-900 text-white text-sm font-bold">전체 측정값 보기</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="s1-seg-box" class="hidden space-y-3 border-t border-slate-100 pt-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="text-sm font-bold">③ AI 변화점 탐지: 구간을 나눠 직선을 그린다</div>
+            <label class="text-xs font-bold text-slate-600 flex items-center gap-2">구간 수 <input type="range" id="s1-k" min="1" max="5" value="1" class="w-28"> <span id="s1-k-v" class="mono">1</span>개</label>
+            <button id="s1-auto" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-bold">AI 추천 구간 수</button>
+            <span id="s1-err" class="text-xs text-slate-600"></span>
+          </div>
+          <p class="text-xs text-slate-500 leading-relaxed">구간이 1개이면 보통의 직선 예측(선형 회귀)과 같다. AI는 각 구간의 직선이 실측값에서 벗어난 정도(평균 오차)가 1 ℃ 이하가 될 때까지 구간을 늘린다. 구간이 나뉘는 시각이 <b>변화점</b>이고, 기울기가 거의 0인 구간이 상태 변화 후보이다.</p>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-50 text-slate-600"><tr><th class="py-2 px-2">구간</th><th class="px-2">시간(분)</th><th class="px-2">기울기(℃/분)</th><th class="px-2">AI 판정</th><th class="px-2 text-left">입자모형 연결하기</th><th class="px-2">결과</th></tr></thead>
+              <tbody id="s1-seg" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="s1-check" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">입자모형 연결 확인하고 저장</button>
+            <span id="s1-check-msg" class="text-xs text-slate-600"></span>
+          </div>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500">네 가지 데이터(물·에탄올 × 가열·냉동실)를 모두 해 보면 상태 변화 온도가 물질마다 다르다는 것이 보인다.</p>
+    </section>
+
+    <!-- ===================== 2. 배운 것만 아는 AI ===================== -->
+    <section data-sec="2" class="hidden space-y-4">
+      <div class="card p-5 space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-lg font-bold">탐구 2. 배운 것만 아는 AI — 학습 데이터가 바뀌면?</h2>
+          <p class="text-xs text-slate-500 mt-0.5">이 AI는 데이터에서 <b>"지금 온도가 몇 ℃이면 1분 동안 온도가 얼마나 변하는가"</b>라는 규칙을 배운다. 그리고 시작 온도에서 출발해 배운 규칙대로 30초씩 앞으로 예측해 나간다(가장 비슷한 온도의 기억 3개를 평균하는 k-최근접 이웃 방식).</p>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold text-slate-500 mb-1.5">미션을 고르면 학습 데이터와 예측 대상이 자동으로 정해진다</div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-2" id="s2-missions"></div>
+        </div>
+        <div class="grid lg:grid-cols-3 gap-4">
+          <div class="space-y-3">
+            <div class="rounded-xl border border-slate-200 p-3 space-y-2">
+              <div class="text-xs font-bold text-slate-700">1단계. 학습 데이터 고르기 (여러 개 가능)</div>
+              <div id="s2-train" class="space-y-1 text-sm"></div>
+              <button id="s2-learn" class="w-full py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">AI 학습시키기</button>
+            </div>
+            <div class="rounded-xl border border-slate-200 p-3 space-y-2">
+              <div class="text-xs font-bold text-slate-700">2단계. 예측할 실험 고르기</div>
+              <div id="s2-target" class="space-y-1 text-sm"></div>
+              <button id="s2-predict" class="w-full py-2 rounded-xl bg-slate-900 text-white text-sm font-bold disabled:opacity-40" disabled>학습한 AI로 예측하기</button>
+            </div>
+          </div>
+          <div class="space-y-1">
+            <div class="text-xs font-bold text-slate-700">AI가 배운 규칙: 온도(가로) → 1분 동안의 온도 변화(세로)</div>
+            <canvas id="s2-rule" height="300"></canvas>
+            <p class="text-[11px] text-slate-500">위쪽(+)은 온도가 오른 기억, 아래쪽(−)은 내린 기억, 0 근처는 온도가 일정했던 기억이다.</p>
+          </div>
+          <div class="space-y-1">
+            <div class="text-xs font-bold text-slate-700">AI 예측(점선) vs 실제 측정(점)</div>
+            <canvas id="s2-pred" height="300"></canvas>
+            <div id="s2-mae" class="text-sm"></div>
+          </div>
+        </div>
+        <div id="s2-q" class="hidden rounded-xl border-2 border-amber-200 bg-amber-50 p-4 space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ===================== 3. AI 예측 vs 입자모형 ===================== -->
+    <section data-sec="3" class="hidden space-y-4">
+      <div class="card p-5 space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-lg font-bold">탐구 3. AI의 직선 예측이 빗나간 곳에서 입자는 무엇을 하고 있었을까?</h2>
+          <p class="text-xs text-slate-500 mt-0.5">AI는 처음 3분(액체 구간) 데이터로 직선을 그어 10분 뒤(13분) 온도와 상태를 예측한다. 실제 그래프와 어긋나는 곳을 눌러 입자모형으로 확인한다.</p>
+        </div>
+        <div class="flex flex-wrap gap-2" id="s3-ds"></div>
+        <div class="grid lg:grid-cols-5 gap-5">
+          <div class="lg:col-span-3 space-y-3">
+            <div id="s3-ai" class="rounded-xl bg-slate-900 text-white p-4 text-sm"></div>
+            <canvas id="s3-chart" height="320" class="cursor-crosshair"></canvas>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="s3-reveal" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold">실제 측정값과 비교하기</button>
+              <button id="s3-play" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold disabled:opacity-40" disabled>▶ 시간 따라 재생</button>
+              <span id="s3-hint" class="text-xs text-slate-600"></span>
+            </div>
+          </div>
+          <div class="lg:col-span-2 space-y-3">
+            <div class="rounded-xl border-2 border-slate-200 p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="text-sm font-bold">입자모형 시뮬레이션</div>
+                <div id="s3-time" class="text-xs mono text-slate-600"></div>
+              </div>
+              <canvas id="s3-sim" height="250" class="rounded-lg bg-slate-50"></canvas>
+              <div class="grid grid-cols-2 gap-2 text-[11px]">
+                <div><div class="font-bold text-slate-600">열에너지 → 입자 운동(온도)</div><div class="h-3 rounded bg-slate-200 overflow-hidden"><div id="s3-bar-k" class="h-full bg-rose-500 transition-all" style="width:0%"></div></div></div>
+                <div><div class="font-bold text-slate-600">열에너지 → 입자 배열(인력)</div><div class="h-3 rounded bg-slate-200 overflow-hidden"><div id="s3-bar-p" class="h-full bg-indigo-500 transition-all" style="width:0%"></div></div></div>
+              </div>
+              <p id="s3-desc" class="text-xs leading-relaxed text-slate-700 min-h-[3rem]">그래프를 누르면 그 시각의 입자 모습이 나타난다.</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 p-3 space-y-2">
+              <div class="text-xs font-bold text-slate-700">AI의 직선 예측이 빗나간 까닭을 입자 운동과 입자 배열로 설명해 보자</div>
+              <textarea id="s3-exp" rows="4" maxlength="1500" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="예: 13분에는 물이 끓고 있었는데…"></textarea>
+              <div class="flex flex-wrap gap-2">
+                <button id="s3-save" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">설명 저장</button>
+                <button id="s3-tofb" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">이 설명으로 AI 피드백 받기 →</button>
+                <span id="s3-msg" class="text-xs text-slate-600"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 4. 정리 · AI 피드백 ===================== -->
+    <section data-sec="4" class="hidden space-y-4">
+      <div class="card p-5 space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-lg font-bold">정리. 탐구 질문에 답하고 AI 피드백 받기</h2>
+          <p class="text-xs text-slate-500 mt-0.5">AI는 내 답과 탐구 1~3의 활동 기록을 함께 읽고 피드백한다.</p>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-5">
+          <div class="space-y-3">
+            <select id="fb-q" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+            <textarea id="fb-a" rows="7" maxlength="3000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm leading-relaxed" placeholder="실습에서 본 숫자(예측 온도, 평균 오차 등)를 근거로 넣어 쓰면 좋다."></textarea>
+            <div class="flex items-center gap-3">
+              <button id="fb-send" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold disabled:opacity-40">AI 피드백 받기</button>
+              <span id="fb-msg" class="text-xs text-slate-500"></span>
+            </div>
+            <div id="fb-out" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-4 text-sm leading-relaxed text-indigo-950 whitespace-pre-line"></div>
+          </div>
+          <div class="space-y-3">
+            <div class="text-[11px] font-bold text-slate-500">내 활동 기록</div>
+            <div id="fb-events" class="max-h-56 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 text-xs"></div>
+            <div class="text-[11px] font-bold text-slate-500">내가 받은 피드백</div>
+            <div id="fb-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 pb-8 text-[11px] text-slate-400">AI-과학탐구 모듈 연구 시뮬레이션 프로토타입 · 2022 개정 과학과 [9과04-04] 물질의 상태 변화와 열에너지 출입</footer>
+
+  <script src="pc-core.js"></script>
+  <script src="pc-app.js"></script>
+  <script src="pc-online.js"></script>
+</body>
+</html>

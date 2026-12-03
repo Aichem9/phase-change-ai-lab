@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>교사용 · 상태 변화와 열에너지 × AI 예측 실습실</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>body{font-family:'Noto Sans KR',sans-serif;background:#f1f5f9;color:#0f172a}.mono{font-family:'JetBrains Mono',monospace}#qr img,#qr canvas{width:132px;height:132px}</style>
+</head>
+<body class="min-h-screen">
+  <header class="bg-gradient-to-r from-orange-950 via-slate-900 to-blue-950 text-white">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center gap-3">
+      <div>
+        <div class="text-xs text-amber-200 font-bold">교사용 · 공주대 연구 프로토타입 · 중1 [9과04-04]</div>
+        <h1 class="text-xl font-bold">상태 변화와 열에너지 × AI 예측 실습실</h1>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <a href="./" class="text-xs px-3 py-1.5 rounded-full bg-white/10 border border-white/20">학생 화면 보기</a>
+        <button id="logout" class="hidden text-xs px-3 py-1.5 rounded-full bg-white/10 border border-white/20">나가기</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- 시작 화면 -->
+    <div id="start" class="grid md:grid-cols-2 gap-5">
+      <form id="f-create" class="bg-white rounded-2xl border-2 border-indigo-200 p-6 space-y-3">
+        <h2 class="text-lg font-bold">새 수업 만들기</h2>
+        <p class="text-xs text-slate-500 leading-relaxed">수업을 만들면 6자리 수업 코드가 나온다. 학생은 이 코드와 학교, 학번으로 들어오고, 기록은 이 수업에만 모인다. 반마다 따로 만들어도 된다.</p>
+        <input id="c-title" maxlength="60" placeholder="수업 이름 (예: 1학년 3반 과학)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+        <input id="c-school" maxlength="60" placeholder="학교 이름 (선택)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+        <div class="grid grid-cols-2 gap-2">
+          <input id="c-pw1" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="new-password" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+          <input id="c-pw2" type="password" placeholder="비밀번호 확인" autocomplete="new-password" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+        </div>
+        <button class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold">수업 코드 만들기</button>
+        <p id="c-msg" class="text-xs text-rose-700"></p>
+      </form>
+      <form id="f-login" class="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+        <h2 class="text-lg font-bold">내 수업 들어가기</h2>
+        <p class="text-xs text-slate-500">만들 때 받은 수업 코드와 비밀번호를 입력한다.</p>
+        <input id="l-code" maxlength="6" placeholder="수업 코드 6자리" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-base mono uppercase tracking-[0.3em]">
+        <input id="l-pw" type="password" placeholder="비밀번호" autocomplete="current-password" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+        <button class="w-full py-2.5 rounded-xl bg-slate-800 text-white text-sm font-bold">들어가기</button>
+        <p id="l-msg" class="text-xs text-rose-700"></p>
+      </form>
+    </div>
+
+    <!-- 수업 관리 화면 -->
+    <div id="dash" class="hidden space-y-6">
+      <div id="new-banner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-sm text-amber-900">
+        수업이 만들어졌다. <b>수업 코드와 비밀번호를 꼭 적어 둔다.</b> 비밀번호를 잊으면 이 수업에 다시 들어올 수 없다.
+      </div>
+
+      <section class="bg-white rounded-2xl border-2 border-indigo-200 p-5 flex flex-wrap items-center gap-6">
+        <div id="qr" class="shrink-0 bg-white p-1 rounded-lg border border-slate-200"></div>
+        <div class="space-y-2 min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="d-title" class="text-lg font-bold"></h2>
+            <button id="d-rename" class="text-xs px-2 py-0.5 rounded-lg border border-slate-300">이름 바꾸기</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="text-xs font-bold text-slate-500">수업 코드</span>
+            <span id="d-code" class="text-3xl font-bold mono tracking-[0.25em] text-indigo-700"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-bold text-slate-500">학생 접속 주소</span>
+            <span id="d-link" class="mono bg-slate-100 px-2 py-1 rounded-lg break-all"></span>
+            <button id="d-copy" class="px-2 py-1 rounded-lg bg-slate-800 text-white font-bold">복사</button>
+          </div>
+          <p class="text-[11px] text-slate-500">주소나 QR로 들어온 학생은 코드가 미리 채워져 학교와 학번만 입력하면 된다.</p>
+        </div>
+        <div class="space-y-2">
+          <span id="d-open-badge" class="block text-center px-3 py-1 rounded-full text-xs font-bold"></span>
+          <button id="d-open" class="w-full px-3 py-2 rounded-xl border text-xs font-bold"></button>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl border-2 border-indigo-200 p-5 space-y-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="font-bold">AI 피드백 설정 (Claude API)</h2>
+          <span id="ai-badge" class="px-2.5 py-1 rounded-full text-xs font-bold"></span>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">선생님의 Claude API 키를 넣고 저장하면, 이 수업 학생이 탐구 답을 낼 때마다 AI 피드백이 자동으로 만들어져 저장된다. 사용료는 이 키의 계정으로 청구된다. 키는 실제로 연결되는지 확인한 뒤 암호화해 저장하고, 화면에는 끝 4자리만 보인다. 키는 console.anthropic.com의 API Keys에서 만든다.</p>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="space-y-2">
+            <label class="block text-xs font-bold text-slate-600">Claude API 키</label>
+            <input id="ai-key" type="password" autocomplete="off" placeholder="sk-ant-..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm mono">
+            <div class="flex flex-wrap gap-2">
+              <button id="ai-save-key" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">연결 확인 후 저장</button>
+              <button id="ai-clear-key" class="px-3 py-2 rounded-xl bg-white border border-rose-300 text-rose-700 text-xs font-bold">저장된 키 지우기</button>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <label class="flex items-center gap-2 text-sm font-bold"><input id="ai-enabled" type="checkbox" class="w-4 h-4"> 학생 AI 피드백 켜기</label>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="font-bold text-slate-600">모델</span>
+              <select id="ai-model" class="px-2 py-1.5 rounded-lg border border-slate-300"></select>
+              <span class="font-bold text-slate-600 ml-2">학생 1명 하루</span>
+              <input id="ai-limit" type="number" min="1" max="100" class="w-16 px-2 py-1.5 rounded-lg border border-slate-300 mono"> <span>번</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="ai-save-opt" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">설정 저장</button>
+              <button id="ai-test" class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold">시험 피드백 받아 보기</button>
+            </div>
+          </div>
+        </div>
+        <p id="ai-msg" class="text-xs text-slate-700 whitespace-pre-line"></p>
+      </section>
+
+      <section class="grid grid-cols-2 md:grid-cols-4 gap-3" id="stats"></section>
+
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="font-bold">학생별 요약</h2>
+          <button id="refresh" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs">새로고침</button>
+          <input id="filter" placeholder="학교·학번으로 찾기" class="ml-auto px-3 py-1.5 rounded-xl border border-slate-300 text-xs">
+          <button id="del-stu" class="px-3 py-1.5 rounded-xl border border-rose-300 text-rose-700 text-xs font-bold">고른 학생 삭제</button>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-xs"><thead class="bg-slate-50 text-slate-600"><tr>
+            <th class="py-2 px-2"><input type="checkbox" id="chk-all"></th><th class="px-2 text-left">학교</th><th class="px-2 text-left">학번</th><th class="px-2">탐구1 데이터 수</th><th class="px-2">탐구1 입자모형 정답</th><th class="px-2">탐구2 미션 완료</th><th class="px-2">탐구3 잠열 확인</th><th class="px-2">탐구3 설명</th><th class="px-2">피드백 수</th><th class="px-2">마지막 활동</th></tr></thead>
+            <tbody id="sum" class="divide-y divide-slate-100"></tbody></table>
+        </div>
+        <p class="text-[11px] text-slate-500">같은 학생이 학교 이름을 다르게 쓰면(예: 인창고 / 인창고등학교) 다른 학생으로 저장된다. 수업 시작 때 학교 이름 쓰는 법을 정해 주면 좋다.</p>
+      </section>
+
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+        <div class="flex items-center gap-2">
+          <h2 class="font-bold">탐구 답변과 AI 피드백</h2>
+          <button id="csv-refl" class="ml-auto px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold">CSV 내려받기</button>
+        </div>
+        <div id="refl" class="space-y-2"></div>
+      </section>
+
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+        <div class="flex items-center gap-2">
+          <h2 class="font-bold">활동 기록 전체</h2>
+          <button id="csv-runs" class="ml-auto px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold">CSV 내려받기</button>
+        </div>
+        <div class="overflow-x-auto max-h-96 overflow-y-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-xs"><thead class="bg-slate-50 text-slate-600 sticky top-0"><tr>
+            <th class="py-2 px-2 text-left">시각</th><th class="px-2">학교</th><th class="px-2">학번</th><th class="px-2">활동</th><th class="px-2 text-left">내용</th></tr></thead>
+            <tbody id="runs" class="divide-y divide-slate-100"></tbody></table>
+        </div>
+      </section>
+
+      <details class="bg-white rounded-2xl border border-slate-200 p-5 text-sm space-y-3">
+        <summary class="cursor-pointer font-bold">수업 관리 (비밀번호 바꾸기 · 수업 삭제)</summary>
+        <div class="mt-3 flex flex-wrap gap-2 items-center">
+          <input id="p-old" type="password" placeholder="지금 비밀번호" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" autocomplete="current-password">
+          <input id="p-new" type="password" placeholder="새 비밀번호(6자 이상)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" autocomplete="new-password">
+          <button id="p-chg" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold">비밀번호 바꾸기</button>
+          <button id="p-del" class="px-4 py-2 rounded-xl bg-white border border-rose-400 text-rose-700 text-sm font-bold">이 수업과 모든 기록 삭제</button>
+        </div>
+        <p id="p-msg" class="text-xs text-slate-600"></p>
+      </details>
+    </div>
+  </main>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (t) => new Date(t).toLocaleString('ko-KR');
+  const DSN = { water_heat: '물 가열', ethanol_heat: '에탄올 가열', water_freeze: '물 냉동실', ethanol_freeze: '에탄올 냉동실' };
+  const ACT = { act1: '탐구1 변화점', act2: '탐구2 전이', act3: '탐구3 입자모형' };
+  const n1 = (v) => (v === null || v === undefined || v === '' ? '-' : Number(v).toFixed(1));
+  function describe(e) {
+    const d = e.data || {};
+    if (e.activity === 'act1') return `${DSN[d.ds] || d.ds} · 학생 예측 ${n1(d.pred_T)}℃(${d.pred_state || '-'}) · 직선 ${n1(d.lin_T)}℃ · 실제 ${n1(d.actual_T)}℃ · 구간 ${d.K}개(추천 ${d.rec_K ?? '-'}) · 입자모형 ${d.correct}/${d.total}`;
+    if (e.activity === 'act2') return `${d.mission || '자유'} · ${(d.train || []).map(x => DSN[x] || x).join('+')} → ${DSN[d.target] || d.target} · 평균 오차 ${n1(d.mae)}℃${d.choice ? ` · 원인: ${d.choice_ok ? '맞음' : '틀림'} (${d.choice})` : ''}`;
+    if (e.activity === 'act3') return `${DSN[d.ds] || d.ds} · AI ${n1(d.ai_T)}℃(${d.ai_state}) · 실제 ${n1(d.actual_T)}℃(${d.actual_phase}) · 클릭 ${(d.clicks || []).length}회 · 잠열 구간 ${d.latent_clicked ? '확인' : '미확인'}${d.explanation ? ` · 설명: ${d.explanation}` : ''}`;
+    return '';
+  }
+  const TK = 'pclab_teacher_token';
+  let token = sessionStorage.getItem(TK) || '';
+  let data = null;
+
+  async function call(action, extra = {}) {
+    const res = await fetch('/api/teacher', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, token, ...extra }) });
+    const d = await res.json().catch(() => ({}));
+    if (res.status === 401 && token && action !== 'change_pw' && action !== 'delete_class') { signOut(d.error); }
+    if (!res.ok) throw new Error(d.error || `요청 실패 (${res.status})`);
+    return d;
+  }
+
+  function signOut(msg) {
+    token = ''; sessionStorage.removeItem(TK); data = null;
+    $('dash').classList.add('hidden'); $('start').classList.remove('hidden'); $('logout').classList.add('hidden');
+    if (msg) $('l-msg').textContent = msg;
+  }
+
+  async function enter(newClass) {
+    sessionStorage.setItem(TK, token);
+    $('start').classList.add('hidden'); $('dash').classList.remove('hidden'); $('logout').classList.remove('hidden');
+    $('new-banner').classList.toggle('hidden', !newClass);
+    await load();
+  }
+
+  async function load() {
+    try { data = await call('data'); render(); } catch (e) { $('ai-msg').textContent = e.message; }
+  }
+
+  function studentLink() { return `${location.origin}/?code=${data.cls.code}`; }
+
+  function renderHead() {
+    const c = data.cls;
+    $('d-title').textContent = c.title + (c.teacherSchool ? ` · ${c.teacherSchool}` : '');
+    $('d-code').textContent = c.code;
+    $('d-link').textContent = studentLink();
+    $('qr').innerHTML = '';
+    if (window.QRCode) new QRCode($('qr'), { text: studentLink(), width: 264, height: 264, correctLevel: QRCode.CorrectLevel.M });
+    $('d-open-badge').className = `block text-center px-3 py-1 rounded-full text-xs font-bold ${c.isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}`;
+    $('d-open-badge').textContent = c.isOpen ? '학생 입장 열림' : '학생 입장 닫힘';
+    $('d-open').className = `w-full px-3 py-2 rounded-xl border text-xs font-bold ${c.isOpen ? 'border-slate-300' : 'border-emerald-400 text-emerald-700'}`;
+    $('d-open').textContent = c.isOpen ? '입장 닫기' : '입장 열기';
+    const ai = c.ai, b = $('ai-badge');
+    if (!ai.hasKey) { b.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800'; b.textContent = 'API 키 없음 · AI 피드백 꺼짐'; }
+    else if (!ai.enabled) { b.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800'; b.textContent = `키 ${ai.keyHint} 있음 · 학생 피드백 꺼 둠`; }
+    else { b.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800'; b.textContent = `작동 중 · 키 ${ai.keyHint} · ${ai.model}`; }
+    $('ai-enabled').checked = ai.enabled;
+    $('ai-model').innerHTML = ai.models.map(m => `<option ${m === ai.model ? 'selected' : ''}>${m}</option>`).join('');
+    $('ai-limit').value = ai.limit;
+    $('ai-clear-key').classList.toggle('hidden', !ai.hasKey);
+  }
+
+  function render() {
+    renderHead();
+    const { students = [], events = [], reflections = [] } = data;
+    const f = $('filter').value.trim();
+    const pass = (x) => !f || `${x.school} ${x.student_no}`.includes(f);
+    const stat = (label, v) => `<div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs text-slate-500">${label}</div><div class="text-2xl font-bold mono">${v}</div></div>`;
+    const active = new Set([...events, ...reflections].map(x => x.student_id));
+    $('stats').innerHTML = stat('들어온 학생', students.length) + stat('활동한 학생', active.size) + stat('활동 기록', events.length) + stat('AI 피드백', reflections.length);
+
+    $('sum').innerHTML = students.filter(pass).map(s => {
+      const my = events.filter(x => x.student_id === s.id), mf = reflections.filter(x => x.student_id === s.id);
+      const a1 = my.filter(x => x.activity === 'act1');
+      const a1ds = new Set(a1.map(x => x.data?.ds)).size;
+      const a1c = a1.reduce((t, x) => t + (Number(x.data?.correct) || 0), 0), a1t = a1.reduce((t, x) => t + (Number(x.data?.total) || 0), 0);
+      const ms = new Set(my.filter(x => x.activity === 'act2' && x.data?.choice_ok).map(x => x.data.mission));
+      const a3 = my.filter(x => x.activity === 'act3');
+      return `<tr><td class="py-1.5 px-2 text-center"><input type="checkbox" class="chk" value="${s.id}"></td><td class="px-2">${esc(s.school)}</td><td class="px-2 mono">${esc(s.student_no)}</td><td class="text-center">${a1ds}/4</td><td class="text-center mono">${a1t ? `${a1c}/${a1t}` : '-'}</td><td class="text-center">${ms.size}/5 ${[...ms].sort().join(' ')}</td><td class="text-center">${a3.some(x => x.data?.latent_clicked) ? '✓' : '-'}</td><td class="text-center">${a3.filter(x => x.data?.explanation).length}</td><td class="text-center">${mf.length}</td><td class="text-center">${fmt(s.last_seen)}</td></tr>`;
+    }).join('') || '<tr><td colspan="10" class="py-4 text-center text-slate-400">아직 들어온 학생이 없다. 학생에게 수업 코드나 접속 주소를 알려 준다.</td></tr>';
+
+    $('refl').innerHTML = reflections.filter(pass).map(x => `<details class="border border-slate-200 rounded-xl p-3 text-xs"><summary class="cursor-pointer">${esc(x.school)} <span class="mono font-bold">${esc(x.student_no)}</span> · ${fmt(x.created_at)} · ${esc(x.question.slice(0, 50))}…</summary><p class="mt-2 whitespace-pre-line"><b>질문:</b> ${esc(x.question)}</p><p class="mt-2 whitespace-pre-line"><b>학생 답:</b> ${esc(x.answer)}</p><p class="mt-2 whitespace-pre-line text-indigo-900"><b>AI 피드백:</b> ${esc(x.ai_feedback)}</p></details>`).join('') || '<p class="text-xs text-slate-400">아직 답변이 없다.</p>';
+
+    $('runs').innerHTML = events.filter(pass).map(x => `<tr><td class="py-1.5 px-2 whitespace-nowrap">${fmt(x.created_at)}</td><td class="text-center">${esc(x.school)}</td><td class="mono text-center">${esc(x.student_no)}</td><td class="text-center whitespace-nowrap">${ACT[x.activity] || esc(x.activity)}</td><td class="px-2">${esc(describe(x))}</td></tr>`).join('') || '<tr><td colspan="5" class="py-3 text-center text-slate-400">아직 기록이 없다.</td></tr>';
+  }
+
+  function csv(rows, name) {
+    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = name; a.click();
+  }
+
+  async function settings(extra, okMsg) {
+    $('ai-msg').textContent = '저장하는 중…';
+    try { const d = await call('settings', extra); data.cls = d.cls; renderHead(); $('ai-msg').textContent = okMsg; return true; }
+    catch (e) { $('ai-msg').textContent = e.message; return false; }
+  }
+
+  // ---------- 시작 화면 ----------
+  $('f-create').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('c-msg').textContent = '';
+    if ($('c-pw1').value !== $('c-pw2').value) { $('c-msg').textContent = '두 비밀번호가 다릅니다.'; return; }
+    try {
+      const d = await call('create', { title: $('c-title').value, school: $('c-school').value, newPassword: $('c-pw1').value });
+      token = d.token; await enter(true);
+    } catch (err) { $('c-msg').textContent = err.message; }
+  });
+  $('f-login').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('l-msg').textContent = '';
+    try { const d = await call('login', { code: $('l-code').value, password: $('l-pw').value }); token = d.token; $('l-pw').value = ''; await enter(false); }
+    catch (err) { $('l-msg').textContent = err.message; }
+  });
+  $('logout').onclick = () => signOut();
+
+  // ---------- 수업 관리 ----------
+  $('d-copy').onclick = async () => { try { await navigator.clipboard.writeText(studentLink()); $('d-copy').textContent = '복사됨'; setTimeout(() => { $('d-copy').textContent = '복사'; }, 1500); } catch (_) {} };
+  $('d-open').onclick = () => settings({ isOpen: !data.cls.isOpen }, data.cls.isOpen ? '학생 입장을 닫았다. 이미 들어온 학생은 계속 활동할 수 있다.' : '학생 입장을 열었다.');
+  $('d-rename').onclick = () => { const t = prompt('새 수업 이름', data.cls.title); if (t) settings({ title: t }, '수업 이름을 바꿨다.'); };
+  $('ai-save-key').onclick = async () => {
+    const k = $('ai-key').value.trim(); if (!k) { $('ai-msg').textContent = 'API 키를 붙여 넣어 주세요.'; return; }
+    $('ai-msg').textContent = 'Claude에 연결해 키를 확인하는 중…';
+    if (await settings({ apiKey: k }, '연결을 확인하고 키를 저장했다. 이제 학생이 답을 내면 AI 피드백이 자동으로 만들어진다.')) $('ai-key').value = '';
+  };
+  $('ai-clear-key').onclick = () => { if (confirm('저장된 API 키를 지울까요? 학생 AI 피드백이 멈춥니다.')) settings({ clearKey: true }, '저장된 키를 지웠다.'); };
+  $('ai-save-opt').onclick = () => settings({ enabled: $('ai-enabled').checked, model: $('ai-model').value, limit: Number($('ai-limit').value) }, '설정을 저장했다.');
+  $('ai-test').onclick = async () => {
+    $('ai-msg').textContent = 'Claude에게 시험 질문을 보내는 중…';
+    try { const d = await call('ai_test'); $('ai-msg').textContent = `연결 정상 (${d.model})\n예시 답: ${d.sample}`; }
+    catch (e) { $('ai-msg').textContent = e.message; }
+  };
+  $('refresh').onclick = load;
+  $('filter').addEventListener('input', () => data && render());
+  $('chk-all').onchange = (e) => document.querySelectorAll('.chk').forEach(c => { c.checked = e.target.checked; });
+  $('del-stu').onclick = async () => {
+    const ids = [...document.querySelectorAll('.chk:checked')].map(c => Number(c.value));
+    if (!ids.length) return;
+    if (!confirm(`학생 ${ids.length}명과 그 기록을 모두 삭제합니다. 계속할까요?`)) return;
+    try { await call('delete_students', { ids }); $('chk-all').checked = false; load(); } catch (e) { alert(e.message); }
+  };
+  $('csv-refl').onclick = () => data && csv([['시각', '학교', '학번', '질문', '학생 답', 'AI 피드백', '모델'], ...data.reflections.map(x => [fmt(x.created_at), x.school, x.student_no, x.question, x.answer, x.ai_feedback, x.model])], `phase_feedback_${data.cls.code}.csv`);
+  $('csv-runs').onclick = () => data && csv([['시각', '학교', '학번', '활동', '내용', '원자료(JSON)'], ...data.events.map(x => [fmt(x.created_at), x.school, x.student_no, ACT[x.activity] || x.activity, describe(x), JSON.stringify(x.data)])], `phase_events_${data.cls.code}.csv`);
+  $('p-chg').onclick = async () => {
+    try { await call('change_pw', { password: $('p-old').value, newPassword: $('p-new').value }); $('p-msg').textContent = '비밀번호를 바꿨다.'; $('p-old').value = $('p-new').value = ''; }
+    catch (e) { $('p-msg').textContent = e.message; }
+  };
+  $('p-del').onclick = async () => {
+    if (!confirm(`수업 ${data.cls.code}와 학생 기록을 모두 지웁니다. 되돌릴 수 없습니다. 계속할까요?`)) return;
+    try { await call('delete_class', { password: $('p-old').value }); signOut('수업을 삭제했다.'); }
+    catch (e) { $('p-msg').textContent = e.message + ' (위 칸에 지금 비밀번호를 입력한 뒤 누른다)'; }
+  };
+
+  if (token) enter(false);
+})();
+</script>
+</body>
+</html>
