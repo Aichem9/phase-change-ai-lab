@@ -17,7 +17,9 @@
   function setupCanvas(cv) {
     const dpr = window.devicePixelRatio || 1;
     const w = cv.clientWidth || cv.parentElement.clientWidth || 600;
-    const h = Number(cv.getAttribute('height')) || 300;
+    // 처음 적힌 height 속성을 기준 높이로 기억한다(cv.height를 바꾸면 속성도 바뀌어 고배율 화면에서 계속 커지는 문제 방지)
+    if (!cv.dataset.h) cv.dataset.h = cv.getAttribute('height') || '300';
+    const h = Number(cv.dataset.h);
     if (cv._w !== w || cv._dpr !== dpr) {
       cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
       cv._w = w; cv._dpr = dpr;
@@ -410,9 +412,9 @@
       $('s3-bar-p').style.width = latent ? '100%' : '0%';
       let txt;
       if (p.phase === 'L' && ds.mode === 'heat') txt = '<b>열 흡수 → 입자 운동이 빨라진다.</b> 흡수한 열에너지가 입자의 운동 에너지를 늘려 온도가 오른다. 이 구간에서는 AI의 직선 예측이 잘 맞는다.';
-      else if (p.phase === 'LG') txt = `<b>끓는 중(기화): 온도 ${ds.bp} ℃로 일정.</b> 계속 흡수하는 열에너지가 입자 운동을 빠르게 하지 않고, 입자 사이 인력을 끊어 기체로 떼어 내는 데 쓰인다. 그래서 온도가 오르지 않고, 직선 예측은 빗나간다.`;
+      else if (p.phase === 'LG') txt = `<b>끓는 중(기화): 1기압에서 온도 ${ds.bp} ℃로 일정.</b> 계속 흡수하는 열에너지가 입자 운동을 빠르게 하지 않고, 입자 사이 인력을 끊어 기체로 떼어 내는 데 쓰인다. 그래서 온도가 오르지 않고, 직선 예측은 빗나간다.`;
       else if (p.phase === 'L') txt = `<b>열 방출 → 입자 운동이 느려진다.</b> 냉동실로 열에너지를 빼앗겨 운동 에너지가 줄고 온도가 내려간다.${ds.substance === 'ethanol' && p.T < -8 ? ' 냉동실 온도(-18 ℃)에 가까워질수록 온도 차가 작아져 열이 천천히 빠져나가므로 그래프가 완만해진다. 에탄올은 -114 ℃가 되어야 얼므로 여기서는 계속 액체이다.' : ''}`;
-      else if (p.phase === 'LS') txt = '<b>어는 중(응고): 온도 0 ℃로 일정.</b> 입자들이 서로 끌어당겨 규칙적으로 배열되면서 열에너지를 내보낸다. 빼앗기는 열은 배열이 바뀌며 나오는 열로 채워져 운동이 느려지지 않으므로 온도가 일정하고, 직선 예측은 빗나간다.';
+      else if (p.phase === 'LS') txt = '<b>어는 중(응고): 1기압에서 온도 0 ℃로 일정.</b> 입자들이 서로 끌어당겨 규칙적으로 배열되면서 열에너지를 내보낸다. 빼앗기는 열은 배열이 바뀌며 나오는 열로 채워져 운동이 느려지지 않으므로 온도가 일정하고, 직선 예측은 빗나간다.';
       else txt = '<b>고체 상태로 열 방출 → 제자리 진동이 약해진다.</b> 모두 언 뒤에는 다시 운동 에너지가 줄어 온도가 내려간다.';
       $('s3-desc').innerHTML = txt;
       ensure();
@@ -437,7 +439,17 @@
         else { ctx.moveTo(box.x0 - 3, box.y0 + bh * fx); ctx.lineTo(box.x0 - 18, box.y0 + bh * fx); ctx.moveTo(box.x1 + 3, box.y0 + bh * fx); ctx.lineTo(box.x1 + 18, box.y0 + bh * fx); }
         ctx.stroke();
       });
-      ctx.fillText(heat ? '열 흡수 ↑' : '← 열 방출 →', w / 2, heat ? h - 3 : 11);
+      ctx.fillText(heat ? '열 흡수 ↑' : '← 열 방출 →', heat ? box.x0 + bw * 0.375 : w / 2, heat ? h - 3 : 11);
+      // 대기압 표시: 뚜껑이 열린 용기라 압력이 1기압으로 유지됨(따로 지도하지 않고 화면에만 보임)
+      ctx.save();
+      ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1;
+      ctx.font = '10px Pretendard, sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText('대기압 1기압 · 뚜껑 열림', box.x1, 11);
+      [0.62, 0.72, 0.82, 0.92].forEach(fx => {
+        const x = box.x0 + bw * fx;
+        ctx.beginPath(); ctx.moveTo(x, 13); ctx.lineTo(x, box.y0 + 6); ctx.moveTo(x - 2.5, box.y0 + 3); ctx.lineTo(x, box.y0 + 6); ctx.lineTo(x + 2.5, box.y0 + 3); ctx.stroke();
+      });
+      ctx.restore();
       // 용기
       ctx.strokeStyle = '#475569'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(box.x0, box.y0); ctx.lineTo(box.x0, box.y1); ctx.lineTo(box.x1, box.y1); ctx.lineTo(box.x1, box.y0); ctx.stroke();
