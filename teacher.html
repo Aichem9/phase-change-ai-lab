@@ -71,7 +71,11 @@
             <span id="d-link" class="mono bg-slate-100 px-2 py-1 rounded-lg break-all"></span>
             <button id="d-copy" class="px-2 py-1 rounded-lg bg-slate-800 text-white font-bold">복사</button>
           </div>
-          <p class="text-[11px] text-slate-500">주소나 QR로 들어온 학생은 코드가 미리 채워져 학교와 학번만 입력하면 된다.</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="d-img" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">QR·수업 코드 이미지 저장</button>
+            <span id="d-img-msg" class="text-[11px] text-slate-500"></span>
+          </div>
+          <p class="text-[11px] text-slate-500">주소나 QR로 들어온 학생은 코드가 미리 채워져 학교와 학번만 입력하면 된다. 저장한 이미지는 수업 슬라이드나 게시판에 그대로 붙여 쓸 수 있다.</p>
         </div>
         <div class="space-y-2">
           <span id="d-open-badge" class="block text-center px-3 py-1 rounded-full text-xs font-bold"></span>
@@ -272,6 +276,7 @@
     try {
       const d = await call('create', { title: $('c-title').value, school: $('c-school').value, newPassword: $('c-pw1').value });
       token = d.token; await enter(true);
+      saveImage(true);
     } catch (err) { $('c-msg').textContent = err.message; }
   });
   $('f-login').addEventListener('submit', async (e) => {
@@ -280,6 +285,85 @@
     catch (err) { $('l-msg').textContent = err.message; }
   });
   $('logout').onclick = () => signOut();
+
+  // ---------- QR·수업 코드 이미지 ----------
+  // 화면의 QR(qrcodejs가 그린 canvas 또는 img)을 가져와 안내 카드 한 장(PNG)으로 합친다.
+  function qrSource() {
+    const box = $('qr');
+    const cv = box.querySelector('canvas');
+    if (cv && cv.width) return cv;
+    const img = box.querySelector('img');
+    return img && img.complete && img.naturalWidth ? img : null;
+  }
+  function wrapText(ctx, text, maxW) {
+    const out = []; let line = '';
+    for (const ch of String(text)) {
+      if (ctx.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch;
+    }
+    if (line) out.push(line);
+    return out;
+  }
+  function buildCard() {
+    const c = data.cls, link = studentLink(), q = qrSource();
+    if (!q) throw new Error('QR을 아직 그리지 못했다. 잠시 뒤 버튼을 다시 눌러 주세요.');
+    const W = 1080, H = 1520, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    const sans = "'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+    const mono = "'JetBrains Mono',Consolas,'Courier New',monospace";
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    // 머리띠
+    const grad = g.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, '#431407'); grad.addColorStop(0.5, '#0f172a'); grad.addColorStop(1, '#172554');
+    g.fillStyle = grad; g.fillRect(0, 0, W, 210);
+    g.textAlign = 'center'; g.fillStyle = '#fde68a'; g.font = `bold 30px ${sans}`;
+    g.fillText('중학교 1학년 과학 [9과04-04] · AI 과학탐구', W / 2, 72);
+    g.fillStyle = '#ffffff'; g.font = `bold 50px ${sans}`;
+    g.fillText('상태 변화와 열에너지 × AI 예측 실습실', W / 2, 148);
+    // 수업 이름
+    g.fillStyle = '#0f172a'; g.font = `bold 44px ${sans}`;
+    let y = 290;
+    wrapText(g, c.title + (c.teacherSchool ? ` · ${c.teacherSchool}` : ''), W - 140).slice(0, 2).forEach(l => { g.fillText(l, W / 2, y); y += 56; });
+    // QR
+    const qs = 560, qx = (W - qs) / 2, qy = y + 10;
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#cbd5e1'; g.lineWidth = 4;
+    g.fillRect(qx - 24, qy - 24, qs + 48, qs + 48); g.strokeRect(qx - 24, qy - 24, qs + 48, qs + 48);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(q, qx, qy, qs, qs);
+    // 수업 코드
+    y = qy + qs + 100;
+    g.fillStyle = '#64748b'; g.font = `bold 34px ${sans}`;
+    g.fillText('수업 코드', W / 2, y);
+    g.fillStyle = '#4338ca'; g.font = `bold 120px ${mono}`;
+    g.fillText(c.code.split('').join(' '), W / 2, y + 130);
+    // 주소
+    y += 210;
+    g.fillStyle = '#334155'; g.font = `30px ${mono}`;
+    wrapText(g, link, W - 120).forEach(l => { g.fillText(l, W / 2, y); y += 40; });
+    // 안내
+    y += 30;
+    g.fillStyle = '#f1f5f9'; g.fillRect(60, y, W - 120, 150);
+    g.fillStyle = '#0f172a'; g.font = `32px ${sans}`;
+    g.fillText('① QR을 찍거나 주소로 들어간다', W / 2, y + 60);
+    g.fillText('② 학교와 학번을 입력한다 (코드는 자동으로 채워진다)', W / 2, y + 112);
+    return cv;
+  }
+  async function saveImage(auto) {
+    const msg = $('d-img-msg');
+    try {
+      // QR이 그려질 때까지 잠깐 기다린다
+      for (let i = 0; i < 20 && !qrSource(); i++) await new Promise(r => setTimeout(r, 100));
+      const cv = buildCard();
+      const name = `수업코드_${data.cls.code}.png`;
+      const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      msg.textContent = auto ? `${name}을(를) 저장했다. 내려받기가 막혔다면 버튼을 눌러 다시 저장한다.` : `${name}을(를) 저장했다.`;
+    } catch (e) { msg.textContent = e.message; }
+  }
+  $('d-img').onclick = () => saveImage(false);
 
   // ---------- 수업 관리 ----------
   $('d-copy').onclick = async () => { try { await navigator.clipboard.writeText(studentLink()); $('d-copy').textContent = '복사됨'; setTimeout(() => { $('d-copy').textContent = '복사'; }, 1500); } catch (_) {} };
