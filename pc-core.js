@@ -35,17 +35,15 @@
   function makeWaterFreeze() {
     const r = rng(37), out = [];
     const Tf = -18, T0 = 20, tau = 9.4;
-    const tSuper = tau * Math.log((T0 - Tf) / (-3 - Tf)); // -3 ℃까지 과냉각되는 시각
-    const tJump = tSuper + 0.5, tEnd = tJump + 13;          // 13분 동안 응고
+    const tFreeze = tau * Math.log((T0 - Tf) / (0 - Tf)); // 0 ℃에 이르는 시각
+    const tEnd = tFreeze + 13;                               // 13분 동안 응고
     for (let t = 0; t <= 30.001; t += 0.5) {
       let T, phase, frac = 0, seg;
-      if (t < tSuper + 1e-9) { T = Tf + (T0 - Tf) * Math.exp(-t / tau); phase = 'L'; seg = 'L_down'; }
-      else if (t < tEnd) { T = 0; phase = 'LS'; frac = Math.min(1, (t - tSuper) / (tEnd - tSuper)); seg = 'freeze'; }
+      if (t < tFreeze) { T = Tf + (T0 - Tf) * Math.exp(-t / tau); phase = 'L'; seg = 'L_down'; }
+      else if (t < tEnd) { T = 0; phase = 'LS'; frac = Math.min(1, (t - tFreeze) / (tEnd - tFreeze)); seg = 'freeze'; }
       else { T = Tf + 18 * Math.exp(-(t - tEnd) / (tau / 2)); phase = 'S'; frac = 1; seg = 'S_down'; }
       out.push({ t: +t.toFixed(2), T: +(T + noise(r, 0.3)).toFixed(1), phase, frac, seg });
     }
-    // 과냉각 표시: 0 ℃ 아래로 내려간 액체 구간
-    out.forEach(p => { if (p.phase === 'L' && p.T < -0.4) p.supercool = true; });
     return out;
   }
   function makeEthanolFreeze() {

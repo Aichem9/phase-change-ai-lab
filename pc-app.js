@@ -402,16 +402,15 @@
       if (p.phase === 'LS') nS = Math.round(N * p.frac);
       if (p.phase === 'LG') nG = Math.max(2, Math.round(N * p.frac));
       const prev = state?.ds === s3.ds ? state : null;
-      state = { ds: s3.ds, t: p.t, T: p.T, phase: p.phase, frac: p.frac, nS, nG, mode: ds.mode, supercool: p.supercool };
+      state = { ds: s3.ds, t: p.t, T: p.T, phase: p.phase, frac: p.frac, nS, nG, mode: ds.mode };
       if (!prev) init();
       $('s3-time').textContent = `${p.t}분 · ${f1(p.T)} ℃ · ${P.PHASE_KO[p.phase]}`;
       const latent = p.phase === 'LG' || p.phase === 'LS';
       $('s3-bar-k').style.width = latent ? '4%' : '100%';
-      $('s3-bar-p').style.width = latent ? '100%' : (p.supercool ? '8%' : '0%');
+      $('s3-bar-p').style.width = latent ? '100%' : '0%';
       let txt;
       if (p.phase === 'L' && ds.mode === 'heat') txt = '<b>열 흡수 → 입자 운동이 빨라진다.</b> 흡수한 열에너지가 입자의 운동 에너지를 늘려 온도가 오른다. 이 구간에서는 AI의 직선 예측이 잘 맞는다.';
       else if (p.phase === 'LG') txt = `<b>끓는 중(기화): 온도 ${ds.bp} ℃로 일정.</b> 계속 흡수하는 열에너지가 입자 운동을 빠르게 하지 않고, 입자 사이 인력을 끊어 기체로 떼어 내는 데 쓰인다. 그래서 온도가 오르지 않고, 직선 예측은 빗나간다.`;
-      else if (p.phase === 'L' && p.supercool) txt = '<b>과냉각: 0 ℃보다 낮은데 아직 액체.</b> 입자가 규칙적으로 배열되기 시작할 계기(얼음 씨앗)가 아직 없다. 곧 한꺼번에 얼기 시작하며 열을 내놓아 0 ℃로 올라간다.';
       else if (p.phase === 'L') txt = `<b>열 방출 → 입자 운동이 느려진다.</b> 냉동실로 열에너지를 빼앗겨 운동 에너지가 줄고 온도가 내려간다.${ds.substance === 'ethanol' && p.T < -8 ? ' 냉동실 온도(-18 ℃)에 가까워질수록 온도 차가 작아져 열이 천천히 빠져나가므로 그래프가 완만해진다. 에탄올은 -114 ℃가 되어야 얼므로 여기서는 계속 액체이다.' : ''}`;
       else if (p.phase === 'LS') txt = '<b>어는 중(응고): 온도 0 ℃로 일정.</b> 입자들이 서로 끌어당겨 규칙적으로 배열되면서 열에너지를 내보낸다. 빼앗기는 열은 배열이 바뀌며 나오는 열로 채워져 운동이 느려지지 않으므로 온도가 일정하고, 직선 예측은 빗나간다.';
       else txt = '<b>고체 상태로 열 방출 → 제자리 진동이 약해진다.</b> 모두 언 뒤에는 다시 운동 에너지가 줄어 온도가 내려간다.';
